@@ -2,6 +2,7 @@
  * ค่าราคาชั่วคราว (mock) — Phase 4 จะย้ายไปอ่านจากตาราง Template / config ใน DB
  */
 export const PRICE_PER_SKIN = 0.3;
+export type PricingConfig = { pricePerSkin: number };
 export const MIN_SKINS = 4;
 export const MAX_SKINS = 400;
 
@@ -22,12 +23,12 @@ export function discountPercent(price: number, compareAt?: number) {
 }
 
 /** ราคารวม = สกิน × 0.3 + ค่า template (ปัดทศนิยม 2 ตำแหน่ง) */
-export function calcTotal(skinCount: number, template: TemplateId, prices: PriceTable = TEMPLATE_PRICES) {
-  const total = skinCount * PRICE_PER_SKIN + (prices[template]?.price ?? 0);
+export function calcTotal(skinCount: number, template: TemplateId, prices: PriceTable = TEMPLATE_PRICES, pricePerSkin = PRICE_PER_SKIN) {
+  const total = skinCount * pricePerSkin + (prices[template]?.price ?? 0);
   return Math.round(total * 100) / 100;
 }
 
 /** ราคาที่ต้องจ่ายจริงตามรูปแบบไฟล์ — แบบมีลายน้ำดาวน์โหลดฟรี */
-export function payableTotal(skinCount: number, template: TemplateId, output: "clean" | "watermark" = "clean", prices: PriceTable = TEMPLATE_PRICES) {
-  return output === "watermark" ? 0 : calcTotal(skinCount, template, prices);
+export function payableTotal(skinCount: number, template: TemplateId, output: "clean" | "watermark" = "clean", prices: PriceTable = TEMPLATE_PRICES, pricePerSkin = PRICE_PER_SKIN) {
+  return output === "watermark" ? 0 : calcTotal(skinCount, template, prices, pricePerSkin);
 }

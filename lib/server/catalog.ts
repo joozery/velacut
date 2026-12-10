@@ -14,8 +14,8 @@ export const getCatalogChanges = cache(async (): Promise<CatalogChanges> => {
   const [h, s, orderDoc] = await Promise.all([heroes.find().toArray(), skins.find().toArray(), (await getDb()).collection<{ _id: string; value: string[] }>("settings").findOne({ _id: "skin_order" })]);
   return {
     skinOrder: orderDoc?.value ?? [],
-    heroes: h.map(row => ({ id: row._id, name: row.name, image: row.image, active: row.active, updatedAt: row.updatedAt.toISOString() })),
-    skins: s.map(row => ({ id: row._id, heroId: row.heroId, name: row.name, tier: row.tier, label: row.label, image: row.image, active: row.active, updatedAt: row.updatedAt.toISOString() })),
+    heroes: h.map(row => ({ id: row._id, name: row.name, image: row.image, active: row.active, deleted: row.deleted, updatedAt: row.updatedAt.toISOString() })),
+    skins: s.map(row => ({ id: row._id, heroId: row.heroId, name: row.name, tier: row.tier, label: row.label, image: row.image, active: row.active, deleted: row.deleted, updatedAt: row.updatedAt.toISOString() })),
   };
 });
 export async function getCatalogChangesSafe(): Promise<CatalogChanges> {
@@ -51,7 +51,7 @@ export async function saveLibraryItem(kind: "hero" | "skin", raw: unknown, by: s
     if (!oldHero && !existing && !id.startsWith("custom-")) throw new UserError("รหัสฮีโร่ใหม่ไม่ถูกต้อง");
     if (image && !isUploadedUrl(image, "catalog") && image !== existing?.image) throw new UserError("กรุณาอัปโหลดรูปฮีโร่ผ่านระบบ");
     if (!oldHero && !existing && !image) throw new UserError("กรุณาอัปโหลดรูปฮีโร่");
-    await heroes.updateOne({ _id: id }, { $set: { name, image: image || undefined, active: r.active, updatedAt: now, updatedBy: by } }, { upsert: true });
+    await heroes.updateOne({ _id: id }, { $set: { name, image: image || undefined, active: r.active, deleted: false, updatedAt: now, updatedBy: by } }, { upsert: true });
   } else {
     const existing = await skins.findOne({ _id: id });
     const oldSkin = base.skinById.get(id);
@@ -62,9 +62,25 @@ export async function saveLibraryItem(kind: "hero" | "skin", raw: unknown, by: s
     if (!GAME_TIERS.mlbb.some(t => t.code === tier)) throw new UserError("ระดับสกินไม่ถูกต้อง");
     if (!isUploadedUrl(image, "catalog") && image !== oldSkin?.image && image !== existing?.image) throw new UserError("กรุณาอัปโหลดรูปสกินผ่านระบบ");
     const label = typeof r.label === "string" ? r.label.trim().slice(0, 80) : "";
-    await skins.updateOne({ _id: id }, { $set: { name, heroId, tier, label, image, active: r.active, updatedAt: now, updatedBy: by } }, { upsert: true });
+    await skins.updateOne({ _id: id }, { $set: { name, heroId, tier, label, image, active: r.active, deleted: false, updatedAt: now, updatedBy: by } }, { upsert: true });
   }
   return { id };
+}
+
+export async function deleteLibraryItem(kind: "hero" | "skin", id: unknown, by: string) {
+  if (!validId(id) || (kind !== "hero" && kind !== "skin")) throw new UserError("รายการที่ต้องการลบไม่ถูกต้อง");
+  const { heroes, skins } = await cols();
+  const catalog = await getServerCatalog(true);
+  const now = new Date();
+  if (kind === "hero") {
+    const hero = catalog.heroById.get(id as string);
+    if (!hero) throw new UserError("ไม่พบฮีโร่นี้ในคลัง");
+    await heroes.updateOne({ _id: id as string }, { $set: { _id: id as string, name: hero.name, active: false, deleted: true, updatedAt: now, updatedBy: by } }, { upsert: true });
+  } else {
+    const skin = catalog.skinById.get(id as string);
+    if (!skin) throw new UserError("ไม่พบสกินนี้ในคลัง");
+    await skins.updateOne({ _id: id as string }, { $set: { _id: id as string, heroId: skin.heroId, name: skin.name, tier: skin.tier, label: skin.label ?? "", image: skin.image, active: false, deleted: true, updatedAt: now, updatedBy: by } }, { upsert: true });
+  }
 }
 
 export async function libraryImage(kind: string, id: string) {

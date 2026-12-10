@@ -10,7 +10,8 @@ import type { GameSlug } from "@/lib/games";
 import { posterSignature } from "@/lib/account";
 import { useAccountStore, useBalance } from "@/stores/account-store";
 import { useSession } from "next-auth/react";
-import { PRICE_PER_SKIN, payableTotal } from "@/lib/pricing";
+import { payableTotal } from "@/lib/pricing";
+import { usePricing } from "@/components/shared/pricing-provider";
 import { useEditorTemplates } from "./use-templates";
 import { cn, fmt } from "@/lib/utils";
 import { DEFAULT_DECORATION, useEditorStore, useGameEditor, type OutputMode } from "@/stores/editor-store";
@@ -24,17 +25,18 @@ const c = copy.editor.checkout;
 export function useCheckout(game: GameSlug) {
   const { doc } = useGameEditor(game);
   const { skins, viewCols } = useGrid(game);
+  const { pricePerSkin } = usePricing();
   const output: OutputMode = doc.output ?? "clean";
-  const skinCost = Math.round(skins.length * PRICE_PER_SKIN * 100) / 100;
+  const skinCost = Math.round(skins.length * pricePerSkin * 100) / 100;
   const { cfg, template } = useEditorTemplates(game);
   const templateFee = cfg[template].price;
   const loggedIn = useSession().status === "authenticated";
   const signature = posterSignature(game, doc, viewCols);
   const paid = useAccountStore((s) => s.account?.paidSignatures.includes(signature) ?? false);
-  const total = paid ? 0 : payableTotal(skins.length, template, output, cfg);
+  const total = paid ? 0 : payableTotal(skins.length, template, output, cfg, pricePerSkin);
   const balance = useBalance();
   const after = Math.round((balance - total) * 100) / 100;
-  return { output, skinCost, templateFee, templateName: cfg[template].name, template, cfg, needsBanner: cfg[template].kind === "upload" && !doc.decoration?.banner, total, balance, after, paid, loggedIn, short: loggedIn && after < 0 ? -after : 0 };
+  return { output, pricePerSkin, skinCost, templateFee, templateName: cfg[template].name, template, cfg, needsBanner: cfg[template].kind === "upload" && !doc.decoration?.banner, total, balance, after, paid, loggedIn, short: loggedIn && after < 0 ? -after : 0 };
 }
 
 function Row({ label, sub, value, className }: { label: string; sub?: string; value: string; className?: string }) {
@@ -85,14 +87,14 @@ export function CheckoutStep({ game }: { game: GameSlug }) {
         )}
         <h2 className="mb-3 text-sm font-semibold">{c.summary}</h2>
         <div className="grid gap-3 rounded-2xl border border-border p-4">
-          <Row label={c.skinsRow} sub={fmt(c.skinsFormula, { n: skins.length, price: PRICE_PER_SKIN })} value={formatCoinsFixed(k.skinCost)} />
+          <Row label={c.skinsRow} sub={fmt(c.skinsFormula, { n: skins.length, price: k.pricePerSkin })} value={formatCoinsFixed(k.skinCost)} />
           <Row label={fmt(c.templateRow, { name: templateName })} value={k.templateFee ? `+${formatCoinsFixed(k.templateFee)}` : c.free} />
         </div>
 
         <h2 className="mt-6 mb-2.5 text-sm font-semibold">{c.outputSection}</h2>
         <RadioCardGroup aria-label={c.outputAria} value={k.output} onValueChange={(v) => setOutput(game, v as OutputMode)}>
           {(["clean", "watermark"] as const).map((id) => {
-            const price = id === "clean" ? payableTotal(skins.length, k.template, "clean", k.cfg) : 0;
+            const price = id === "clean" ? payableTotal(skins.length, k.template, "clean", k.cfg, k.pricePerSkin) : 0;
             return (
               <RadioCard key={id} value={id} indicator="left">
                 <div className="flex items-baseline justify-between gap-3">

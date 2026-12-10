@@ -7,6 +7,7 @@ import { TEMPLATE_ID_RE } from "@/lib/templates";
 import { fromUnits, toUnits } from "@/lib/money";
 import { posterSignature, type PosterOrder } from "@/lib/account";
 import { RANKS } from "@/lib/ranks";
+import { getPricingConfig } from "./pricing";
 import type { Decoration, EditorDoc } from "@/stores/editor-store";
 import { collections, newId, type TxDoc } from "./collections";
 import { debitSpendable } from "./wallet";
@@ -81,7 +82,8 @@ export async function purchasePoster(userId: string, input: ReturnType<typeof pa
   if (!tpl) throw new UserError("ไม่พบแบบป้ายนี้ กรุณาเลือกแบบอื่น");
   if (!tpl.enabled) throw new UserError("แบบป้ายนี้ปิดให้บริการชั่วคราว กรุณาเลือกแบบอื่น");
   if (tpl.kind === "upload" && !doc.decoration?.banner) throw new UserError("แบบป้ายนี้ต้องอัปโหลดแบนเนอร์ของคุณก่อนดาวน์โหลด");
-  const amount = toUnits(payableTotal(doc.skins.length, doc.template, doc.output, templates));
+  const pricing = await getPricingConfig();
+  const amount = toUnits(payableTotal(doc.skins.length, doc.template, doc.output, templates, pricing.pricePerSkin));
   const now = new Date();
   const templateName = tpl.name;
   const tx: TxDoc = {

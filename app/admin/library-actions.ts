@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/server/session";
-import { saveLibraryItem, saveSkinOrder } from "@/lib/server/catalog";
+import { deleteLibraryItem, saveLibraryItem, saveSkinOrder } from "@/lib/server/catalog";
 import { UserError } from "@/lib/server/poster";
 import type { ActionResult } from "@/lib/account";
 
@@ -18,6 +18,22 @@ export async function saveLibraryAction(kind: "hero" | "skin", item: unknown): P
     if (error instanceof UserError) return { ok: false, error: error.message };
     console.error("saveLibrary failed", error);
     return { ok: false, error: "บันทึกคลังไม่สำเร็จ กรุณาลองใหม่" };
+  }
+}
+
+export async function deleteLibraryAction(kind: "hero" | "skin", id: unknown): Promise<ActionResult<null>> {
+  try {
+    const admin = await requireAdmin();
+    await deleteLibraryItem(kind, id, admin.email);
+    revalidatePath("/admin/library");
+    revalidatePath("/admin/skin-order");
+    revalidatePath("/", "layout");
+    revalidatePath("/generate/mlbb", "layout");
+    return { ok: true, data: null };
+  } catch (error) {
+    if (error instanceof UserError) return { ok: false, error: error.message };
+    console.error("deleteLibrary failed", error);
+    return { ok: false, error: "ลบรายการไม่สำเร็จ กรุณาลองใหม่" };
   }
 }
 

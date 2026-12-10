@@ -9,6 +9,7 @@ import { copy } from "@/lib/copy";
 import { formatCoinsFixed } from "@/lib/format";
 import { MIN_SKINS, calcTotal, payableTotal } from "@/lib/pricing";
 import { useTemplates } from "@/components/shared/templates-provider";
+import { usePricing } from "@/components/shared/pricing-provider";
 import { resolveTemplate } from "@/lib/templates";
 import { cn, fmt } from "@/lib/utils";
 import { useEditorStore, useGameEditor } from "@/stores/editor-store";
@@ -28,6 +29,7 @@ export function EditorBottomBar() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const isLibrary = game.mode === "library";
   const cfg = useTemplates();
+  const { pricePerSkin } = usePricing();
   const template = resolveTemplate(cfg, doc.template);
   const count = hydrated ? skins.length : 0;
   // ราคาแบบไม่มีลายน้ำ = สกิน × 0.3 + ค่าเทมเพลต (ตั้งแต่ step template เป็นต้นไป)
@@ -35,8 +37,8 @@ export function EditorBottomBar() {
   const total = !isLibrary
     ? 0
     : step === "checkout"
-      ? payableTotal(count, template, doc.output, cfg)
-      : calcTotal(count, step === "grid" ? "none" : template, cfg);
+      ? payableTotal(count, template, doc.output, cfg, pricePerSkin)
+      : calcTotal(count, step === "grid" ? "none" : template, cfg, pricePerSkin);
   const isFinal = !isLibrary || !next;
   const missing = Math.max(0, MIN_SKINS - count);
   const blocked = isLibrary && missing > 0;

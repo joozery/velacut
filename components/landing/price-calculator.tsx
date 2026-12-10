@@ -8,7 +8,8 @@ import { Slider } from "@/components/ui/slider";
 import { CoinIcon } from "@/components/shared/coin";
 import { copy } from "@/lib/copy";
 import { formatCoins } from "@/lib/format";
-import { MAX_SKINS, MIN_SKINS, PRICE_PER_SKIN, calcTotal, discountPercent, type TemplateId } from "@/lib/pricing";
+import { MAX_SKINS, MIN_SKINS, calcTotal, discountPercent, type TemplateId } from "@/lib/pricing";
+import { usePricing } from "@/components/shared/pricing-provider";
 import { enabledTemplates, resolveTemplate } from "@/lib/templates";
 import { useTemplates } from "@/components/shared/templates-provider";
 import { cn, fmt } from "@/lib/utils";
@@ -19,13 +20,14 @@ const c = p.calc;
 /** เครื่องคิดราคาป้าย: เลื่อนจำนวนสกิน + เลือกเทมเพลต → ราคารวมจริงตาม lib/pricing */
 export function PriceCalculator() {
   const [skins, setSkins] = useState(24);
+  const { pricePerSkin } = usePricing();
   const cfg = useTemplates();
   const list = enabledTemplates(cfg);
   const [picked, setTpl] = useState<TemplateId>("a");
   const tpl = resolveTemplate(cfg, picked);
-  const skinCost = Math.round(skins * PRICE_PER_SKIN * 100) / 100;
+  const skinCost = Math.round(skins * pricePerSkin * 100) / 100;
   const tplCost = cfg[tpl].price;
-  const total = calcTotal(skins, tpl, cfg);
+  const total = calcTotal(skins, tpl, cfg, pricePerSkin);
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft sm:p-6">
@@ -56,7 +58,7 @@ export function PriceCalculator() {
         />
         <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums">
           <span>{MIN_SKINS}</span>
-          <span>{fmt(c.perSkin, { n: formatCoins(PRICE_PER_SKIN) })}</span>
+          <span>{fmt(c.perSkin, { n: formatCoins(pricePerSkin) })}</span>
           <span>{MAX_SKINS}</span>
         </div>
       </div>

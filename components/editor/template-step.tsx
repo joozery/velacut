@@ -5,7 +5,8 @@ import { CoinIcon } from "@/components/shared/coin";
 import { copy } from "@/lib/copy";
 import { formatCoinsFixed } from "@/lib/format";
 import type { GameSlug } from "@/lib/games";
-import { PRICE_PER_SKIN, calcTotal, discountPercent } from "@/lib/pricing";
+import { calcTotal, discountPercent } from "@/lib/pricing";
+import { usePricing } from "@/components/shared/pricing-provider";
 import type { TemplateKind } from "@/lib/templates";
 import { useEditorTemplates } from "./use-templates";
 import { cn, fmt } from "@/lib/utils";
@@ -44,13 +45,14 @@ export function TemplateStep({ game }: { game: GameSlug }) {
   const { doc } = useGameEditor(game);
   const setTemplate = useEditorStore((s) => s.setTemplate);
   const { cfg, template, list } = useEditorTemplates(game);
+  const { pricePerSkin } = usePricing();
 
   if (!ready) {
     return <div role="status" aria-busy className="m-6 aspect-[4/3] max-w-2xl animate-pulse rounded-2xl bg-surface-2 lg:mx-auto" />;
   }
 
-  const skinCost = Math.round(skins.length * PRICE_PER_SKIN * 100) / 100;
-  const total = calcTotal(skins.length, template, cfg);
+  const skinCost = Math.round(skins.length * pricePerSkin * 100) / 100;
+  const total = calcTotal(skins.length, template, cfg, pricePerSkin);
 
   return (
     <div className="lg:grid lg:h-full lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -114,7 +116,7 @@ export function TemplateStep({ game }: { game: GameSlug }) {
         <div className="rounded-2xl bg-surface-2/70 p-4">
           <p className="text-[10px] font-semibold tracking-widest text-muted-foreground">สรุปยอด</p>
           <dl className="mt-3 grid gap-2 text-sm">
-            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t.skinsRow} <span className="text-[11px] tabular-nums">({fmt(t.skinsFormula, { n: skins.length, price: PRICE_PER_SKIN })})</span></dt><dd className="font-medium tabular-nums">{formatCoinsFixed(skinCost)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t.skinsRow} <span className="text-[11px] tabular-nums">({fmt(t.skinsFormula, { n: skins.length, price: pricePerSkin })})</span></dt><dd className="font-medium tabular-nums">{formatCoinsFixed(skinCost)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{cfg[template].name}</dt><dd className="font-medium tabular-nums">{formatCoinsFixed(cfg[template].price)}</dd></div>
           </dl>
           <div className="my-3 border-t border-dashed border-border" />

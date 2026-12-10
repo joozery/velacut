@@ -11,6 +11,8 @@ import { requireAdmin } from "@/lib/server/session";
 import { confirmTopup } from "@/lib/server/topup";
 import { savePaymentSettings, testSlip2Go } from "@/lib/server/payments";
 import { saveDailyConfig, savePromo, saveTopupConfig } from "@/lib/server/settings";
+import { savePricing } from "@/lib/server/pricing";
+import type { PricingConfig } from "@/lib/pricing";
 import type { DailyConfig } from "@/lib/daily";
 import type { PromoConfig } from "@/lib/promo";
 import type { TopupConfig } from "@/lib/topup";
@@ -90,6 +92,14 @@ export async function saveTopupConfigAction(config: unknown): Promise<ActionResu
   const r = await run(async () => { const a = await requireAdmin(); saved = await saveTopupConfig(config, a.email); }, "/admin/settings");
   if (!r.ok) return r;
   revalidatePath("/topup");
+  return { ok: true, data: saved! };
+}
+
+export async function savePricingAction(config: unknown): Promise<ActionResult<PricingConfig>> {
+  let saved: PricingConfig | null = null;
+  const r = await run(async () => { const a = await requireAdmin(); saved = await savePricing(config, a.email); }, "/admin/settings");
+  if (!r.ok) return r;
+  revalidatePath("/", "layout");
   return { ok: true, data: saved! };
 }
 

@@ -115,8 +115,8 @@ export function featuredFromCatalog(c: Catalog, count: number, minRank = 3): Ski
   return out;
 }
 
-export type ManagedHero = { id: string; name: string; image?: string; active: boolean; updatedAt: string };
-export type ManagedSkin = { id: string; heroId: string; name: string; tier: string; label?: string; image: string; active: boolean; updatedAt: string };
+export type ManagedHero = { id: string; name: string; image?: string; active: boolean; deleted?: boolean; updatedAt: string };
+export type ManagedSkin = { id: string; heroId: string; name: string; tier: string; label?: string; image: string; active: boolean; deleted?: boolean; updatedAt: string };
 export type CatalogChanges = { heroes: ManagedHero[]; skins: ManagedSkin[]; skinOrder?: string[] };
 
 export function managedImage(kind: "hero" | "skin", id: string, version: string) {
@@ -126,9 +126,13 @@ export function managedImage(kind: "hero" | "skin", id: string, version: string)
 /** Preserve legacy IDs and hidden records for saved posters; picker lists contain only active records. */
 export function mergeCatalog(base: Catalog, changes: CatalogChanges, includeHidden = false): Catalog {
   const heroes = new Map([...base.heroById].map(([id, hero]) => [id, { ...hero, skinIds: [] as string[], active: true }]));
-  for (const h of changes.heroes) heroes.set(h.id, { id: h.id, name: h.name, letter: h.name[0]?.toUpperCase() ?? "#", skinIds: [], active: h.active, ...(h.image ? { image: managedImage("hero", h.id, h.updatedAt) } : {}) });
+  for (const h of changes.heroes) {
+    if (h.deleted) heroes.delete(h.id);
+    else heroes.set(h.id, { id: h.id, name: h.name, letter: h.name[0]?.toUpperCase() ?? "#", skinIds: [], active: h.active, ...(h.image ? { image: managedImage("hero", h.id, h.updatedAt) } : {}) });
+  }
   const skins = new Map([...base.skinById].map(([id, skin]) => [id, { ...skin, active: true }]));
   for (const s of changes.skins) {
+    if (s.deleted) { skins.delete(s.id); continue; }
     const hero = heroes.get(s.heroId);
     if (!hero) continue;
     skins.set(s.id, { ...s, game: base.game, heroName: hero.name, tierRank: getTier(base.game, s.tier).rank, image: s.image.startsWith("/") ? s.image : managedImage("skin", s.id, s.updatedAt) });
@@ -139,7 +143,10 @@ export function mergeCatalog(base: Catalog, changes: CatalogChanges, includeHidd
     if (hero && (includeHidden || (skin.active && hero.active))) hero.skinIds.push(skin.id);
   }
   const list = [...skins.values()].filter(s => includeHidden || (s.active && heroes.get(s.heroId)?.active));
-  return { ...base, source: "managed-library", skins: list, heroes: [...heroes.values()].filter(h => includeHidden || (h.active && h.skinIds.length > 0)).sort((a,b) => compareText(a.name,b.name)), skinById: skins, heroById: heroes, order: new Map((changes.skinOrder ?? []).map((id, i) => [id, i])) };
+  const visibleHeroes = [...heroes.values()].filter(h => includeHidden || (h.active && h.skinIds.length > 0)).sort((a,b) => compareText(a.name,b.name));
+  const visibleHeroIds = new Set(visibleHeroes.map(h => h.id));
+  const visibleSkins = list.filter(s => visibleHeroIds.has(s.heroId));
+  return { ...base, source: "managed-library", skins: visibleSkins, heroes: visibleHeroes, skinById: new Map(visibleSkins.map(s => [s.id, s])), heroById: new Map(visibleHeroes.map(h => [h.id, h])), order: new Map((changes.skinOrder ?? []).map((id, i) => [id, i])) };
 }
 
 /** ลำดับตั้งต้น: ระดับสูงก่อน แล้วตามลำดับในคลัง */
