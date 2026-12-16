@@ -13,6 +13,7 @@ import type { RankId } from "@/lib/ranks";
 export type Decoration = {
   code: string;
   heroes: number;
+  skins: number;
   price: number;
   winrate: number;
   matches: number;
@@ -31,7 +32,7 @@ export type Decoration = {
   banner?: string;
 };
 
-export const DEFAULT_DECORATION: Decoration = { code: "", heroes: 0, price: 0, winrate: 0, matches: 0, down: 0, honor: 0, tagline: "พร้อมเปลี่ยนเมลทันที", accent: "#fcd34d", coverId: "" };
+export const DEFAULT_DECORATION: Decoration = { code: "", heroes: 0, skins: 0, price: 0, winrate: 0, matches: 0, down: 0, honor: 0, tagline: "พร้อมเปลี่ยนเมลทันที", accent: "#fcd34d", coverId: "" };
 
 export type EditorDoc = {
   /** id สกินตามลำดับในกริด */

@@ -78,9 +78,8 @@ export function DecorateStep({ game }: { game: GameSlug }) {
               {numFields.map(([key, label]) => <div key={key} className={key === "honor" ? "col-span-2 grid gap-2" : "grid gap-2"}>
                 <Label htmlFor={`${prefix}-decorate-${key}`} className="text-xs">{label}</Label>
                 {key === "skins"
-                  ? <Input className="h-12 text-base sm:text-sm" id={`${prefix}-decorate-${key}`} value={skins.length} readOnly aria-describedby={`${prefix}-decorate-skins-hint`} />
+                  ? <Input className="h-12 text-base sm:text-sm" id={`${prefix}-decorate-${key}`} type="number" min={0} max={9999} step={1} value={decoration.skins || ""} placeholder="0" onChange={(e) => patch({ skins: Math.min(9999, Math.max(0, Number(e.target.value) || 0)) })} />
                   : <Input className="h-12 text-base sm:text-sm" id={`${prefix}-decorate-${key}`} type="number" min={0} max={key === "winrate" ? 100 : undefined} step={key === "winrate" ? 0.01 : 1} value={decoration[key] || ""} placeholder="0" onChange={(e) => patch({ [key]: Math.min(key === "winrate" ? 100 : Number.MAX_SAFE_INTEGER, Math.max(0, Number(e.target.value) || 0)) })} />}
-                {key === "skins" && <p id={`${prefix}-decorate-skins-hint`} className="text-[10px] text-muted-foreground">นับจากสกินที่เลือกอัตโนมัติ</p>}
               </div>)}
             </div>}
             {uses.tokens.has("tagline") && <div className="grid gap-2"><Label htmlFor={`${prefix}-decorate-tagline`}>ข้อความเพิ่มเติม</Label><Input className="h-12 text-base sm:text-sm" id={`${prefix}-decorate-tagline`} value={decoration.tagline} maxLength={60} onChange={(e) => patch({ tagline: e.target.value })} /></div>}

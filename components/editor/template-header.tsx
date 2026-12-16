@@ -49,7 +49,7 @@ export function TemplateHeader({ setting, decoration, game, skinIds, sample, edi
   const accent = d.accent || DEFAULT_ACCENT;
   const paint = (c: string) => (c === "accent" ? accent : c);
 
-  const values: TokenValues = { code: d.code, heroes: d.heroes, skins: skinIds.length, price: d.price, down: d.down, winrate: d.winrate, matches: d.matches, honor: d.honor, tagline: d.tagline };
+  const values: TokenValues = { code: d.code, heroes: d.heroes, skins: d.skins || skinIds.length, price: d.price, down: d.down, winrate: d.winrate, matches: d.matches, honor: d.honor, tagline: d.tagline };
   if (sample || editor) for (const t of TOKENS) if (!values[t.key] || (t.key === "skins" && editor)) values[t.key] = t.sample;
   const ranks = { rank: d.rank ?? (sample || editor ? SAMPLE_RANK : undefined), peakRank: d.peakRank ?? (sample || editor ? SAMPLE_PEAK_RANK : undefined) };
 

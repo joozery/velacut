@@ -29,7 +29,7 @@ function sanitizeDecoration(raw: unknown): Decoration | undefined {
   // แบนเนอร์รับเฉพาะรูปที่อัปโหลดผ่านระบบเรา
   const banner = typeof d.banner === "string" && isUploadedUrl(d.banner, "banners") ? d.banner : undefined;
   return {
-    code: str(d.code, 40), heroes: num(d.heroes, 9999), price: num(d.price), winrate: num(d.winrate, 100), matches: num(d.matches),
+    code: str(d.code, 40), heroes: num(d.heroes, 9999), skins: num(d.skins, 9999), price: num(d.price), winrate: num(d.winrate, 100), matches: num(d.matches),
     down: num(d.down), honor: num(d.honor), tagline: str(d.tagline, 120), accent: /^#[0-9a-f]{6}$/i.test(String(d.accent)) ? String(d.accent) : "#fcd34d",
     coverId: str(d.coverId, 120), ...(rank ? { rank } : {}), ...(peakRank ? { peakRank } : {}), ...(reward ? { reward } : {}), ...(banner ? { banner } : {}),
   };
