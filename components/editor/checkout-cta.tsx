@@ -17,7 +17,8 @@ import { DEFAULT_DECORATION, useGameEditor } from "@/stores/editor-store";
 import { useGrid } from "./use-grid";
 import { useAccountStore } from "@/stores/account-store";
 import { purchasePosterAction } from "@/app/actions/account";
-import { exportWidth, renderPoster, savePoster } from "@/lib/poster-download";
+import { exportWidth, savePoster } from "@/lib/poster-download";
+import { renderPosterOnServer } from "@/lib/poster-server";
 
 const c = copy.editor.checkout;
 
@@ -84,7 +85,7 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
       const node = exportRef.current?.firstElementChild;
       if (!(node instanceof HTMLElement)) throw new Error("ยังเตรียมป้ายไม่สำเร็จ กรุณาลองใหม่");
       // เรนเดอร์ให้เสร็จก่อนตัดเครดิต — โหลดภาพไม่สำเร็จจะไม่เสียเครดิต
-      const blob = await renderPoster(node, free);
+      const blob = await renderPosterOnServer(game, doc, viewCols);
       let ref = Date.now().toString(36);
       if (k.loggedIn) {
         const r = await purchasePosterAction(game, doc, viewCols);
@@ -161,7 +162,7 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
           </>)}
         </DialogContent>
       </Dialog>
-      {exporting && createPortal(<div aria-hidden className="pointer-events-none fixed top-0 left-[-20000px]" style={{ width: exportWidth(viewCols, doc.skins.length) }} ref={exportRef}><PosterPreview game={game} skinIds={doc.skins} cols={viewCols} template={doc.template} decoration={{ ...DEFAULT_DECORATION, ...doc.decoration }} className="rounded-none shadow-none" /></div>, document.body)}
+      {exporting && createPortal(<div aria-hidden className="pointer-events-none fixed top-0 left-0 opacity-0" style={{ width: exportWidth(viewCols, doc.skins.length) }} ref={exportRef}><PosterPreview game={game} skinIds={doc.skins} cols={viewCols} template={doc.template} decoration={{ ...DEFAULT_DECORATION, ...doc.decoration }} className="rounded-none shadow-none" /></div>, document.body)}
     </>
   );
 }

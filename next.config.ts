@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // ให้ build ที่ใช้ตรวจสอบเขียนลงโฟลเดอร์แยก ไม่ชนกับ `npm run dev` (.next)
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
   // Include sharp's Linux binaries and libvips in Vercel functions, including dynamic imports.
   outputFileTracingIncludes: {
     "/*": [

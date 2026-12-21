@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import localFont from "next/font/local";
@@ -34,7 +34,9 @@ function HeroCta({ href, icon, label, variant }: { href: string; icon: React.Rea
 /** Hero เต็มจอโทนมืดแนว lenis.dev: wordmark ใหญ่เต็มกว้าง (เติมด้วยภาพสกิน) + tagline ชิดขวา + แถวล่างปุ่มใหญ่ — เลื่อนแล้ว wordmark ยุบ/จาง */
 export function HeroLenis({ totalSkins, previewSkins }: { totalSkins: number; previewSkins: { id: string; image: string }[] }) {
   const site = useAppearance();
-  const patternId = useId().replace(/:/g, "");
+  // Keep this SVG reference stable across SSR and hydration. A generated ID can
+  // desync the pattern/fill pair and trigger a hydration mismatch on the landing page.
+  const patternId = "velacut-wordmark-pattern";
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });

@@ -1,6 +1,26 @@
 import { toBlob } from "html-to-image";
 
 let fontCSS: Promise<string> | null = null;
+const EXPORT_TIMEOUT_MS = 30_000;
+
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+async function withTimeout<T>(task: Promise<T>, message: string, ms = EXPORT_TIMEOUT_MS) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      task,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const toDataUrl = async (url: string) => {
   const blob = await (await fetch(url)).blob();
@@ -45,19 +65,19 @@ export const exportWidth = (cols: number, skinCount: number) => Math.min(3600, M
 
 export async function renderPoster(node: HTMLElement, watermark: boolean): Promise<Blob> {
   if (node.querySelector("[data-image-error]")) throw new Error("โหลดภาพสกินไม่สำเร็จ กรุณาลองใหม่");
-  await document.fonts.ready;
+  await withTimeout(document.fonts.ready, "Font loading timed out. Please try again.");
   await Promise.all(Array.from(node.querySelectorAll("img")).map(async (img) => {
-    await img.decode();
+    await withTimeout(img.decode(), "Image loading timed out. Please try again.");
     if (!img.naturalWidth) throw new Error("โหลดภาพสกินไม่สำเร็จ กรุณาลองใหม่");
   }));
   // ข้อความ/ตรา/แบนเนอร์คมขึ้นเมื่อ render 2 เท่า — ลดลงถ้าภาพรวมใหญ่เกินที่ browser (โดยเฉพาะ Safari ~16 ล้านพิกเซล) รับได้
-  const pixelRatio = Math.min(2, Math.max(1, Math.sqrt(16_000_000 / Math.max(1, node.offsetWidth * node.offsetHeight))));
-  const blob = await toBlob(node, {
+  const pixelRatio = isIOS() ? 1 : Math.min(2, Math.max(1, Math.sqrt(16_000_000 / Math.max(1, node.offsetWidth * node.offsetHeight))));
+  const blob = await withTimeout(toBlob(node, {
     pixelRatio,
     fontEmbedCSS: await getFontEmbedCSS(),
     backgroundColor: "#09090b",
     filter: (element) => !(element instanceof HTMLElement && element.hasAttribute("data-export-watermark") && !watermark),
-  });
+  }), "PNG generation timed out on this browser. Please try again.");
   if (!blob) throw new Error("สร้างภาพไม่สำเร็จ กรุณาลองใหม่");
   return blob;
 }
