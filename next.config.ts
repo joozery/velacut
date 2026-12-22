@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // Include sharp's Linux binaries and libvips in Vercel functions, including dynamic imports.
   outputFileTracingIncludes: {
     "/*": [
+      // playwright-core reads this file at runtime when it is externalized.
+      // Keep it in the deployed serverless function (Vercel otherwise omits it).
+      "./node_modules/playwright-core/browsers.json",
+      // The Chromium executable is extracted from these Brotli assets at runtime.
+      "./node_modules/@sparticuz/chromium/bin/**/*",
       "./node_modules/sharp/**/*",
       "./node_modules/@img/sharp-linux-x64/**/*",
       "./node_modules/@img/sharp-libvips-linux-x64/**/*",

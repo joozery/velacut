@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { existsSync } from "node:fs";
 import { NextResponse } from "next/server";
 import { chromium } from "playwright-core";
 import chromiumBinary from "@sparticuz/chromium";
@@ -12,6 +13,34 @@ const secret = () => process.env.AUTH_SECRET ?? "poster-render-secret";
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const sign = (value: string) => createHmac("sha256", secret()).update(value).digest("base64url");
 
+const localChromePath = () => {
+  const candidates = [
+    process.env.CHROME_PATH,
+    process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
+    process.env.PROGRAMFILES && `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
+    process.env["PROGRAMFILES(X86)"] && `${process.env["PROGRAMFILES(X86)"]}\\Google\\Chrome\\Application\\chrome.exe`,
+  ].filter((path): path is string => Boolean(path));
+
+  return candidates.find((path) => existsSync(path));
+};
+
+const browserLaunchOptions = async () => {
+  // @sparticuz/chromium contains a Linux serverless binary. It cannot run on
+  // Windows, so local development uses an installed Google Chrome instead.
+  if (process.platform === "win32") {
+    const executablePath = localChromePath();
+    if (!executablePath) {
+      throw new Error("ไม่พบ Google Chrome สำหรับสร้างรูปบน Windows (ตั้งค่า CHROME_PATH ได้)");
+    }
+    return { executablePath, args: ["--no-sandbox"] };
+  }
+
+  return {
+    executablePath: await chromiumBinary.executablePath(),
+    args: chromiumBinary.args,
+  };
+};
+
 export async function POST(req: Request) {
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
@@ -20,7 +49,7 @@ export async function POST(req: Request) {
     const payload = encode({ game: parsed.game, doc: parsed.doc, cols: parsed.cols });
     const origin = new URL(req.url).origin;
     const url = `${origin}/poster-render?data=${encodeURIComponent(payload)}&sig=${encodeURIComponent(sign(payload))}`;
-    browser = await chromium.launch({ args: chromiumBinary.args, executablePath: await chromiumBinary.executablePath(), headless: true });
+    browser = await chromium.launch({ ...(await browserLaunchOptions()), headless: true });
     const page = await browser.newPage({ deviceScaleFactor: 1 });
     await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
     await page.locator("[data-poster-ready]").waitFor({ state: "attached", timeout: 20_000 });
