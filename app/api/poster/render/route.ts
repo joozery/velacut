@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
     await page.locator("[data-poster-ready]").waitFor({ state: "attached", timeout: 20_000 });
     const image = await page.locator("[data-poster-root]").screenshot({ type: "png", animations: "disabled" });
-    return new Response(new Uint8Array(image), { headers: { "Content-Type": "image/png", "Content-Disposition": "attachment; filename=velacut-poster.png", "Cache-Control": "no-store" } });
+    return new Response(new Uint8Array(image), { headers: { "Content-Type": "image/png", "X-Poster-Size": String(image.length), "Content-Disposition": "attachment; filename=velacut-poster.png", "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[poster-render]", error);
     return NextResponse.json({ error: error instanceof Error ? error.message : "สร้างไฟล์ PNG ไม่สำเร็จ กรุณาลองใหม่" }, { status: 400 });

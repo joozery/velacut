@@ -27,6 +27,7 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
   const k = useCheckout(game);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [file, setFile] = useState<{ blob: Blob; name: string } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -78,6 +79,7 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
     if (locked.current || disabled) return;
     locked.current = true;
     setBusy(true);
+    setProgress(0);
     setError("");
     setExporting(true);
     try {
@@ -85,7 +87,7 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
       const node = exportRef.current?.firstElementChild;
       if (!(node instanceof HTMLElement)) throw new Error("ยังเตรียมป้ายไม่สำเร็จ กรุณาลองใหม่");
       // เรนเดอร์ให้เสร็จก่อนตัดเครดิต — โหลดภาพไม่สำเร็จจะไม่เสียเครดิต
-      const blob = await renderPosterOnServer(game, doc, viewCols);
+      const blob = await renderPosterOnServer(game, doc, viewCols, setProgress);
       let ref = Date.now().toString(36);
       if (k.loggedIn) {
         const r = await purchasePosterAction(game, doc, viewCols);
@@ -151,13 +153,23 @@ export function CheckoutCta({ game, disabled }: { game: GameSlug; disabled?: boo
               <div className="flex justify-between border-t border-border pt-1.5 font-semibold"><dt>{c.after}</dt><dd className="tabular-nums">{formatCoinsFixed(k.after)}</dd></div>
             </dl>
           )}
-          {busy && <p role="status" className="flex items-center gap-2 text-sm text-primary"><Loader2 className="size-4 animate-spin" />กำลังสร้างไฟล์ PNG…</p>}
+          {busy && (
+            <div className="grid gap-1.5 text-sm text-primary">
+              <p role="status" className="flex items-center gap-2">
+                <Loader2 className="size-4 animate-spin" />กำลังสร้างไฟล์ PNG…
+                <span aria-hidden className="ml-auto font-semibold tabular-nums">{progress}%</span>
+              </p>
+              <div role="progressbar" aria-label="ความคืบหน้าการสร้างไฟล์" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-surface-2">
+                <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" disabled={busy}>{copy.common.cancel}</Button>
             </DialogClose>
-            <Button onClick={confirm} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Download />}{busy ? "กำลังสร้างภาพ" : k.paid ? "ดาวน์โหลดซ้ำฟรี" : c.confirm}</Button>
+            <Button onClick={confirm} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Download />}{busy ? `กำลังสร้างภาพ ${progress}%` : k.paid ? "ดาวน์โหลดซ้ำฟรี" : c.confirm}</Button>
           </DialogFooter>
           </>)}
         </DialogContent>
