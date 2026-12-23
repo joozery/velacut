@@ -84,7 +84,7 @@ async function cached(url: string, file: string): Promise<Buffer> {
 /** ตรวจว่าเป็นรูปจริง → resize → webp */
 async function writeCard(input: Buffer, out: string, width: number) {
   await mkdir(path.dirname(out), { recursive: true });
-  await sharp(input, { failOn: "error" }).resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toFile(out);
+  await sharp(input, { failOn: "error" }).resize({ width, withoutEnlargement: true }).webp({ quality: 88 }).toFile(out);
 }
 
 /** รันงานทีละ n ตัวพร้อมกัน */
@@ -159,7 +159,7 @@ async function importMlbb(limit?: number): Promise<CatalogFile> {
     const hit = existsSync(cacheFile);
     try {
       const buf = await cached(j.url, cacheFile);
-      await writeCard(buf, path.join(ROOT, "public/skins/mlbb", `${j.file}.webp`), 200);
+      await writeCard(buf, path.join(ROOT, "public/skins/mlbb", `${j.file}.webp`), 600);
       skins.push({ f: j.file, h: j.hero.slug, n: j.name, t: j.tier, l: j.label });
     } catch (e) {
       failed++;
@@ -218,6 +218,7 @@ async function main() {
   const args = process.argv.slice(2);
   const li = args.indexOf("--limit");
   const limit = li >= 0 ? Number(args[li + 1]) : undefined;
+  const imagesOnly = args.includes("--images-only");
 
   await mkdir(path.join(ROOT, "data/catalog"), { recursive: true });
   if (!args.includes("--rankings-only")) {
@@ -230,11 +231,13 @@ async function main() {
     if (cat.skins.length < before) console.log(`  ⚠ ตัดสกินซ้ำ ${before - cat.skins.length} รายการ`);
     const used = new Set(cat.skins.map((s) => s.h));
     cat.heroes = cat.heroes.filter((h) => used.has(h.id)).sort((a, b) => compareText(a.name, b.name));
-    await writeFile(path.join(ROOT, "data/catalog/mlbb.json"), JSON.stringify(cat));
+    if (!imagesOnly) await writeFile(path.join(ROOT, "data/catalog/mlbb.json"), JSON.stringify(cat));
     console.log(`✓ mlbb: ${cat.heroes.length} ฮีโร่ / ${cat.skins.length} สกิน (${((Date.now() - t0) / 1000).toFixed(0)}s)\n`);
   }
-  await importRankings();
-  await importRankEmblems();
+  if (!imagesOnly) {
+    await importRankings();
+    await importRankEmblems();
+  }
 }
 
 main().catch((e) => {

@@ -9,7 +9,7 @@ import { useTemplates } from "@/components/shared/templates-provider";
 import type { TemplateSetting } from "@/lib/templates";
 import { TemplateHeader } from "./template-header";
 import { cn, fmt } from "@/lib/utils";
-import type { Decoration } from "@/stores/editor-store";
+import type { Decoration, OutputMode } from "@/stores/editor-store";
 
 /** ลายน้ำตัวอักษรเอียงทั้งภาพ (preview ฝั่ง client มีลายน้ำเสมอ — ภาพจริง render ฝั่ง server หลังชำระ) */
 function TextWatermark() {
@@ -33,6 +33,7 @@ export function PosterPreview({
   template,
   className,
   decoration,
+  output,
   setting: override,
   sample,
 }: {
@@ -43,6 +44,8 @@ export function PosterPreview({
   template: TemplateId;
   className?: string;
   decoration?: Partial<Decoration>;
+  /** รูปแบบไฟล์ที่ export — preview ปกติยังแสดงลายน้ำเป็นค่าเริ่มต้น */
+  output?: OutputMode;
   /** หลังบ้าน: ดูค่าแบบที่ยังไม่บันทึก */
   setting?: TemplateSetting;
   /** เติมค่าตัวอย่างในช่องที่ยังไม่กรอก ให้เห็นหน้าตาแบบ */
@@ -55,6 +58,7 @@ export function PosterPreview({
   const templates = useTemplates();
   const setting = override ?? templates[template];
   const name = setting?.name ?? template;
+  const showWatermark = output !== "clean";
 
   return (
     <div
@@ -71,11 +75,11 @@ export function PosterPreview({
       {/* ตารางสกินของผู้ใช้ */}
       <div aria-hidden className="grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {skins.map((skin) => (
-          <SkinThumb key={skin.id} skin={skin} hideTier compact size="lg" sizes="160px" watermark exportSafe className="rounded-none" />
+          <SkinThumb key={skin.id} skin={skin} hideTier compact size="lg" sizes="160px" watermark={showWatermark} exportSafe className="rounded-none" />
         ))}
       </div>
 
-      <TextWatermark />
+      {showWatermark && <TextWatermark />}
     </div>
   );
 }

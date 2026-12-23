@@ -17,5 +17,5 @@ export function PosterRenderClient({ game, doc, cols }: { game: GameSlug; doc: E
   }, []);
 
   const width = Math.min(3600, Math.max(1080, Math.min(cols, doc.skins.length) * 90));
-  return <main data-poster-root style={{ width }}><PosterPreview game={game} skinIds={doc.skins} cols={cols} template={doc.template} decoration={{ ...DEFAULT_DECORATION, ...doc.decoration }} className="rounded-none shadow-none" /></main>;
+  return <main data-poster-root style={{ width }}><PosterPreview game={game} skinIds={doc.skins} cols={cols} template={doc.template} decoration={{ ...DEFAULT_DECORATION, ...doc.decoration }} output={doc.output ?? "clean"} className="rounded-none shadow-none" /></main>;
 }
