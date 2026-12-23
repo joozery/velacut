@@ -50,7 +50,12 @@ export async function POST(req: Request) {
     const origin = new URL(req.url).origin;
     const url = `${origin}/poster-render?data=${encodeURIComponent(payload)}&sig=${encodeURIComponent(sign(payload))}`;
     browser = await chromium.launch({ ...(await browserLaunchOptions()), headless: true });
-    const page = await browser.newPage({ deviceScaleFactor: 1 });
+    // ภาพต้นฉบับละเอียดพอ จึง render สูงสุด 3 เท่า — ป้ายใหญ่มากลดลงให้ไม่เกินราว 24 ล้านพิกเซล กัน RAM เต็ม
+    const width = Math.min(3600, Math.max(1080, Math.min(parsed.cols, parsed.doc.skins.length) * 90));
+    const cols = Math.min(parsed.cols, parsed.doc.skins.length);
+    const height = Math.ceil(parsed.doc.skins.length / cols) * (width / cols) * 1.625 + width * 0.5; // ตารางสกิน + หัวป้ายโดยประมาณ
+    const deviceScaleFactor = Math.min(3, Math.max(1, Math.sqrt(24_000_000 / (width * height))));
+    const page = await browser.newPage({ deviceScaleFactor });
     await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
     await page.locator("[data-poster-ready]").waitFor({ state: "attached", timeout: 20_000 });
     const image = await page.locator("[data-poster-root]").screenshot({ type: "png", animations: "disabled" });
